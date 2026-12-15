@@ -10,7 +10,7 @@
 ---
 
 ## 1. Project Overview & System Scope
-The **Online Professional Exams Scheduling and Management System** is a desktop Windows Forms application engineered to streamline the registration, scheduling, and administrative oversight of professional certification and licensure examinations.
+The **Online Professional Exams Scheduling and Management System** is a ASP.NET core MVC-based web application engineered to streamline the registration, scheduling, and administrative oversight of professional certification and licensure examinations.
 
 Focusing on the pre-exam lifecycle, the application allows candidates to register accounts, explore a searchable exam catalog, schedule examination sessions with real-time seat tracking, and download printable official Admission Tickets with unique booking reference codes. Administrative staff retain strict oversight over testing centers, seat capacities, proctors, and manual on-site payment verification.
 
