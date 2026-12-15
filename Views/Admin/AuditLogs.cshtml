@@ -1,0 +1,60 @@
+@model AdminAuditLogsViewModel
+@{
+    ViewData["Title"] = "Security & Audit Logs";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Security &amp; Activity Audit Trail</h1>
+        <p class="page-subtitle">Real-time record of authentication, bookings, payment verifications, and system modifications.</p>
+    </div>
+</div>
+
+<div class="card">
+    <form asp-action="AuditLogs" method="get" class="form-grid" style="align-items:end;">
+        <div class="form-group" style="margin-bottom:0;grid-column:span 2;">
+            <label class="form-label">Filter by Action Type</label>
+            <input class="form-control" name="actionFilter" value="@Model.ActionFilter" placeholder="e.g., USER_LOGIN, BOOKING_CREATED, PAYMENT..." />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Max Rows</label>
+            <select class="form-control" name="limit">
+                @foreach (var lim in new[] { 50, 100, 250, 500 })
+                {
+                    <option value="@lim" selected="@(Model.Limit == lim ? "selected" : null)">Last @lim</option>
+                }
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Filter Logs</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User Email</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.Logs)
+                {
+                    <tr>
+                        <td style="white-space:nowrap;">@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@log.UserEmail</td>
+                        <td><span class="badge badge-primary">@log.Action</span></td>
+                        <td>@log.Details</td>
+                        <td><code>@log.IpAddress</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

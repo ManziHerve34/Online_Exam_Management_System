@@ -1,0 +1,238 @@
+@model BookingWizardViewModel
+@{
+    ViewData["Title"] = "Schedule & Book Exam";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Schedule &amp; Book Certification Exam</h1>
+        <p class="page-subtitle">Select your certification exam, choose an authorized test center and time slot, and confirm your seat.</p>
+    </div>
+    <a class="btn btn-outline" asp-action="MyBookings">🎫 View My Bookings</a>
+</div>
+
+<div class="card">
+    <div class="card-title">STEP 1: Choose Certification Examination</div>
+    <div class="form-grid" style="align-items:center;">
+        <div class="form-group" style="margin-bottom:0;grid-column:span 2;">
+            <label class="form-label" for="cmbExams">Examination</label>
+            <select id="cmbExams" class="form-control">
+                @foreach (var ex in Model.Exams)
+                {
+                    <option value="@ex.ExamId" selected="@(ex.ExamId == Model.SelectedExamId ? "selected" : null)">@ex.ExamCode - @ex.Title</option>
+                }
+            </select>
+        </div>
+        <div>
+            <div style="font-size:12px;color:var(--text-muted);font-weight:600;">EXAMINATION FEE</div>
+            <div id="lblExamFee" style="font-size:22px;font-weight:700;color:var(--success);">
+                @(Model.SelectedExam?.Fee.ToString("C") ?? "$0.00")
+            </div>
+        </div>
+    </div>
+    <div id="lblExamDetails" style="margin-top:12px;color:var(--text-muted);font-size:13px;">
+        @if (Model.SelectedExam != null)
+        {
+            <span>Category: @Model.SelectedExam.CategoryName &nbsp;|&nbsp; Level: @Model.SelectedExam.CertificationLevel &nbsp;|&nbsp; Duration: @Model.SelectedExam.DurationMinutes mins &nbsp;|&nbsp; Pass: @Model.SelectedExam.PassingScore%</span>
+        }
+    </div>
+    <div id="lblPrereq" style="margin-top:4px;font-size:12.5px;color:var(--text-dark);">
+        @if (Model.SelectedExam != null)
+        {
+            <span><strong>Prerequisites:</strong> @(string.IsNullOrWhiteSpace(Model.SelectedExam.Prerequisites) ? "None specified" : Model.SelectedExam.Prerequisites)</span>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">STEP 2: Choose Test Center &amp; Date Filter</div>
+    <div class="form-grid" style="align-items:end;">
+        <div class="form-group" style="margin-bottom:0;grid-column:span 2;">
+            <label class="form-label" for="cmbVenues">Available Test Centers</label>
+            <select id="cmbVenues" class="form-control">
+                <option value="0" selected="@(Model.SelectedVenueId == 0 ? "selected" : null)">— All Test Centers (Any Location) —</option>
+                @foreach (var v in Model.Venues)
+                {
+                    <option value="@v.VenueId" selected="@(v.VenueId == Model.SelectedVenueId ? "selected" : null)">@v.VenueName • @v.City (@v.RoomNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="dtpExamDate">From Date</label>
+            <input type="date" id="dtpExamDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div>
+            <button type="button" id="btnFindSlots" class="btn btn-primary" style="width:100%;" onclick="refreshAvailableSlots()">🔍 Find Available Slots</button>
+        </div>
+    </div>
+</div>
+
+<form asp-action="ConfirmBooking" method="post" id="bookingForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="scheduleId" id="selectedScheduleId" value="@(Model.AvailableSlots.FirstOrDefault()?.ScheduleId ?? 0)" />
+
+    <div class="card">
+        <div class="card-title">
+            <span>STEP 3: Select an Available Examination Time Slot (Real-Time Seat Availability)</span>
+            <span id="slotsCountBadge" class="badge badge-primary">@Model.AvailableSlots.Count Open Slot(s)</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table" id="slotsTable">
+                <thead>
+                    <tr>
+                        <th style="width:50px;">Select</th>
+                        <th>Exam Date</th>
+                        <th>Time Window</th>
+                        <th>Test Center &amp; Room</th>
+                        <th>City</th>
+                        <th>Seats Available</th>
+                        <th>Assigned Proctor</th>
+                    </tr>
+                </thead>
+                <tbody id="slotsBody">
+                    @for (int i = 0; i < Model.AvailableSlots.Count; i++)
+                    {
+                        var s = Model.AvailableSlots[i];
+                        bool isFirst = i == 0;
+                        string summary = $"SELECTED SESSION: {s.ExamDate:yyyy-MM-dd} ({s.TimeWindow}) at {s.VenueName} ({s.RoomNumber}, {s.VenueCity}) - {s.AvailableSeats} Seats Left";
+                        <tr class="slot-row @(isFirst ? "selected-row" : "")" data-schedule-id="@s.ScheduleId" data-summary="@summary" onclick="selectSlotRow(this, this.dataset.scheduleId, this.dataset.summary)" style="cursor:pointer;">
+                            <td><input type="radio" name="slotRadio" @(isFirst ? "checked" : "") /></td>
+                            <td><strong>@s.ExamDate.ToString("yyyy-MM-dd (ddd)")</strong></td>
+                            <td>@s.TimeWindow</td>
+                            <td>@s.VenueName (@s.RoomNumber)</td>
+                            <td>@s.VenueCity</td>
+                            <td>
+                                <span class="badge @(s.AvailableSeats <= 5 ? "badge-danger" : "badge-success")">
+                                    @s.AvailableSeats / @s.MaxSeats Seats
+                                </span>
+                            </td>
+                            <td>@(s.AssignedProctor ?? "Assigned Staff")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div id="selectedSlotBanner" class="alert alert-info" style="margin-top:16px;@(Model.AvailableSlots.Count == 0 ? "display:none;" : "")">
+            @if (Model.AvailableSlots.Count > 0)
+            {
+                var first = Model.AvailableSlots[0];
+                <strong>SELECTED SESSION: @first.ExamDate.ToString("yyyy-MM-dd") (@first.TimeWindow) at @first.VenueName (@first.RoomNumber, @first.VenueCity) - @first.AvailableSeats Seats Left</strong>
+            }
+        </div>
+
+        <div class="form-grid" style="align-items:end;margin-top:16px;">
+            <div class="form-group" style="margin-bottom:0;grid-column:span 2;">
+                <label class="form-label" for="notes">Special Accommodations / Candidate Notes (Optional)</label>
+                <textarea class="form-control" name="notes" id="notes" rows="2" placeholder="Optional notes or accommodation requests (e.g., wheelchair access, extra time clearance)..."></textarea>
+            </div>
+            <div>
+                <button type="submit" id="btnConfirmBooking" class="btn btn-success" style="width:100%;padding:14px;font-size:15px;" @(Model.AvailableSlots.Count == 0 ? "disabled" : null)>
+                    ✓ Confirm &amp; Generate Ticket
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    document.getElementById('cmbExams').addEventListener('change', refreshAvailableSlots);
+    document.getElementById('cmbVenues').addEventListener('change', refreshAvailableSlots);
+    document.getElementById('dtpExamDate').addEventListener('change', refreshAvailableSlots);
+
+    async function refreshAvailableSlots() {
+        const examId = document.getElementById('cmbExams').value;
+        const venueId = document.getElementById('cmbVenues').value;
+        const fromDate = document.getElementById('dtpExamDate').value;
+        const btn = document.getElementById('btnFindSlots');
+        btn.disabled = true;
+        btn.textContent = 'Searching...';
+
+        try {
+            const url = `/Bookings/AvailableSlots?examId=${encodeURIComponent(examId)}&venueId=${encodeURIComponent(venueId)}&fromDate=${encodeURIComponent(fromDate)}`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (data.exam) {
+                document.getElementById('lblExamFee').textContent = data.exam.feeFormatted;
+                document.getElementById('lblExamDetails').innerHTML =
+                    `Category: ${escapeHtml(data.exam.categoryName)} &nbsp;|&nbsp; Level: ${escapeHtml(data.exam.certificationLevel)} &nbsp;|&nbsp; Duration: ${data.exam.durationMinutes} mins &nbsp;|&nbsp; Pass: ${data.exam.passingScore}%`;
+                document.getElementById('lblPrereq').innerHTML =
+                    `<strong>Prerequisites:</strong> ${escapeHtml(data.exam.prerequisites)}`;
+            }
+
+            const tbody = document.getElementById('slotsBody');
+            tbody.innerHTML = '';
+            document.getElementById('slotsCountBadge').textContent = `${data.slots.length} Open Slot(s)`;
+
+            const banner = document.getElementById('selectedSlotBanner');
+            const confirmBtn = document.getElementById('btnConfirmBooking');
+            const hiddenId = document.getElementById('selectedScheduleId');
+
+            if (data.slots.length === 0) {
+                banner.style.display = 'none';
+                hiddenId.value = '0';
+                confirmBtn.disabled = true;
+                return;
+            }
+            banner.style.display = '';
+
+            data.slots.forEach((s, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'slot-row' + (idx === 0 ? ' selected-row' : '');
+                tr.style.cursor = 'pointer';
+                tr.onclick = () => selectSlotRow(tr, s.scheduleId, s.summary);
+
+                const badgeCls = s.availableSeats <= 5 ? 'badge-danger' : 'badge-success';
+                tr.innerHTML = `
+                    <td><input type="radio" name="slotRadio" ${idx === 0 ? 'checked' : ''} /></td>
+                    <td><strong>${escapeHtml(s.date)}</strong></td>
+                    <td>${escapeHtml(s.timeWindow)}</td>
+                    <td>${escapeHtml(s.venue)}</td>
+                    <td>${escapeHtml(s.city)}</td>
+                    <td><span class="badge ${badgeCls}">${s.availableSeats} / ${s.maxSeats} Seats</span></td>
+                    <td>${escapeHtml(s.proctor)}</td>
+                `;
+                tbody.appendChild(tr);
+
+                if (idx === 0) {
+                    hiddenId.value = s.scheduleId;
+                    banner.className = 'alert alert-info';
+                    banner.innerHTML = `<strong>${escapeHtml(s.summary)}</strong>`;
+                    confirmBtn.disabled = false;
+                }
+            });
+        } catch (err) {
+            alert('Error loading available slots: ' + err);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔍 Find Available Slots';
+        }
+    }
+
+    function selectSlotRow(rowEl, scheduleId, summary) {
+        document.querySelectorAll('#slotsBody .slot-row').forEach(r => {
+            r.classList.remove('selected-row');
+            const radio = r.querySelector('input[type="radio"]');
+            if (radio) radio.checked = false;
+        });
+        rowEl.classList.add('selected-row');
+        const radio = rowEl.querySelector('input[type="radio"]');
+        if (radio) radio.checked = true;
+
+        document.getElementById('selectedScheduleId').value = scheduleId;
+        const banner = document.getElementById('selectedSlotBanner');
+        banner.style.display = '';
+        banner.className = 'alert alert-info';
+        banner.innerHTML = `<strong>${escapeHtml(summary)}</strong>`;
+        document.getElementById('btnConfirmBooking').disabled = false;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+</script>
+}

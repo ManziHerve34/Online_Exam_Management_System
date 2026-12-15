@@ -1,0 +1,60 @@
+@model VerifyEmailViewModel
+@{
+    ViewData["Title"] = "Email Verification";
+    bool smtpConfigured = ViewBag.SmtpConfigured == true;
+}
+<div class="auth-right" style="min-height:100vh;">
+    <div class="auth-card" style="max-width:500px;">
+        <h2 style="font-size:21px;margin-bottom:6px;">Validate Your Email Address</h2>
+        <p class="page-subtitle" style="margin-bottom:16px;">
+            A 6-digit verification code has been dispatched to your registered email inbox:
+            <strong>@Model.Email</strong>
+        </p>
+
+        @if (!smtpConfigured)
+        {
+            <div class="alert alert-warning">
+                ⚠ <strong>SMTP Not Configured Yet:</strong> To deliver real emails to your Gmail/SMTP inbox, fill in <code>SmtpSettings:SmtpUsername</code>, <code>SmtpPassword</code>, and <code>SmtpFrom</code> in <code>appsettings.json</code>.
+            </div>
+        }
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success">✓ @TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger">⚠ @TempData["ErrorMessage"]</div>
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@err.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <form asp-action="VerifyEmail" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Email" />
+
+            <div class="form-group">
+                <label class="form-label" asp-for="Code">Enter 6-Digit Verification Code from Your Inbox</label>
+                <input class="form-control" asp-for="Code" style="font-size:20px;font-weight:700;text-align:center;letter-spacing:6px;" maxlength="6" placeholder="000000" autofocus />
+            </div>
+
+            <button type="submit" class="btn btn-success" style="width:100%;padding:11px;">Verify Email Now</button>
+        </form>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;">
+            <form asp-action="ResendVerification" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="email" value="@Model.Email" />
+                <button type="submit" class="btn btn-outline btn-sm">Resend Verification Code</button>
+            </form>
+            <a asp-action="Login" class="btn btn-outline btn-sm">Verify Later (Go to Sign In)</a>
+        </div>
+    </div>
+</div>

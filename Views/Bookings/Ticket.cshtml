@@ -1,0 +1,104 @@
+@model Booking
+@{
+    ViewData["Title"] = $"Admission Ticket - {Model.BookingReference}";
+    var payment = ViewBag.Payment as Payment;
+    bool isConfirmed = Model.IsConfirmed;
+}
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Official Examination Admission Ticket</h1>
+        <p class="page-subtitle">Present this printed ticket or reference number with valid photo ID at the testing center.</p>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Print / Save as PDF</button>
+        <a class="btn btn-outline" asp-action="MyBookings">← Back to Bookings</a>
+    </div>
+</div>
+
+<div class="ticket-sheet">
+    <div class="ticket-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+                <h2 style="font-size:20px;margin:0;">ONLINE PROFESSIONAL EXAMINATIONS COUNCIL</h2>
+                <div style="color:#94a3b8;font-size:12.5px;margin-top:3px;">OFFICIAL CANDIDATE ADMISSION TICKET &amp; SCHEDULING CLEARANCE</div>
+            </div>
+            <div style="text-align:right;">
+                <div style="font-size:11px;color:#94a3b8;">BOOKING REFERENCE</div>
+                <div style="font-size:19px;font-weight:700;letter-spacing:1px;">@Model.BookingReference</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ticket-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <div><strong>Issued On:</strong> @Model.BookingDate.ToString("yyyy-MM-dd HH:mm")</div>
+            @if (isConfirmed)
+            {
+                <span class="badge badge-success" style="font-size:13.5px;padding:6px 14px;">✓ CLEARED FOR EXAM (PAID)</span>
+            }
+            else if (Model.IsCancelled)
+            {
+                <span class="badge badge-danger" style="font-size:13.5px;padding:6px 14px;">✕ CANCELLED</span>
+            }
+            else
+            {
+                <span class="badge badge-warning" style="font-size:13.5px;padding:6px 14px;">⚠ PENDING ON-SITE PAYMENT</span>
+            }
+        </div>
+
+        <div class="ticket-section">
+            <h4>1. Candidate Information</h4>
+            <div class="ticket-grid">
+                <div><strong>Candidate Name:</strong> @Model.CandidateName</div>
+                <div><strong>Email Address:</strong> @Model.CandidateEmail</div>
+                <div><strong>Phone Number:</strong> @(string.IsNullOrWhiteSpace(Model.CandidatePhone) ? "N/A" : Model.CandidatePhone)</div>
+                <div><strong>Candidate ID:</strong> CID-@Model.CandidateId.ToString("D5")</div>
+            </div>
+        </div>
+
+        <div class="ticket-section">
+            <h4>2. Examination Details</h4>
+            <div class="ticket-grid">
+                <div><strong>Exam Code:</strong> @Model.ExamCode</div>
+                <div><strong>Certification Title:</strong> @Model.ExamTitle</div>
+                <div><strong>Duration:</strong> @Model.DurationMinutes minutes</div>
+                <div><strong>Minimum Passing Score:</strong> @Model.PassingScore%</div>
+                <div><strong>Examination Fee:</strong> @Model.ExamFee.ToString("C")</div>
+                <div><strong>Assigned Proctor:</strong> @(Model.AssignedProctor ?? "Test Center Staff")</div>
+            </div>
+        </div>
+
+        <div class="ticket-section">
+            <h4>3. Schedule &amp; Authorized Test Center</h4>
+            <div class="ticket-grid">
+                <div><strong>Examination Date:</strong> @Model.ExamDate.ToString("dddd, yyyy-MM-dd")</div>
+                <div><strong>Time Window:</strong> @Model.TimeWindow</div>
+                <div><strong>Test Center:</strong> @Model.VenueName (@Model.RoomNumber)</div>
+                <div><strong>Address &amp; City:</strong> @Model.VenueAddress, @Model.VenueCity</div>
+            </div>
+        </div>
+
+        @if (payment != null)
+        {
+            <div class="ticket-section">
+                <h4>4. On-Site Payment Verification Receipt</h4>
+                <div class="ticket-grid">
+                    <div><strong>Receipt Number:</strong> @payment.ReceiptNumber</div>
+                    <div><strong>Amount Paid:</strong> @payment.AmountPaid.ToString("C") (@payment.PaymentMethod)</div>
+                    <div><strong>Verified By:</strong> @payment.VerifierName</div>
+                    <div><strong>Verified At:</strong> @payment.VerifiedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                </div>
+            </div>
+        }
+
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:14px 16px;font-size:12.5px;color:#334155;">
+            <strong>Important Examination Day Instructions:</strong>
+            <ul style="margin:6px 0 0 18px;">
+                <li>Arrive at the testing venue at least <strong>30 minutes prior</strong> to your scheduled time window.</li>
+                <li>Bring one valid original government-issued photo ID (Passport or National ID) and this Admission Ticket.</li>
+                <li>If your status is <em>Pending On-Site Payment</em>, report to the center cashier/staff desk to complete fee verification before entering the exam suite.</li>
+            </ul>
+        </div>
+    </div>
+</div>

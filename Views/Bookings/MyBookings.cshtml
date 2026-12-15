@@ -1,0 +1,131 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "My Exam Bookings";
+    string filter = ViewBag.Filter as string ?? "All";
+    int cutoffHours = ViewBag.CutoffHours is int ch ? ch : 24;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Examination Bookings</h1>
+        <p class="page-subtitle">View booking status, print official Admission Tickets, or reschedule/cancel up to @cutoffHours hours before the exam.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Book">+ Book New Exam</a>
+</div>
+
+<div class="card" style="padding:12px 18px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        @foreach (var tab in new[] { "All", "Upcoming", "Past", "Cancelled" })
+        {
+            <a class="btn btn-sm @(filter == tab ? "btn-primary" : "btn-outline")" asp-action="MyBookings" asp-route-filter="@tab">@tab</a>
+        }
+    </div>
+</div>
+
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div style="padding:32px;text-align:center;color:var(--text-muted);">
+            No bookings found under the "@filter" filter.
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Booking Ref</th>
+                        <th>Certification Exam</th>
+                        <th>Date &amp; Time</th>
+                        <th>Test Center</th>
+                        <th>Fee</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        bool canModify = b.CanModify(cutoffHours);
+                        <tr>
+                            <td><strong>@b.BookingReference</strong></td>
+                            <td>
+                                <strong>@b.ExamCode</strong> — @b.ExamTitle
+                                @if (!string.IsNullOrWhiteSpace(b.Notes))
+                                {
+                                    <div style="font-size:11.5px;color:var(--text-muted);max-width:260px;">@b.Notes</div>
+                                }
+                            </td>
+                            <td>@b.ExamDate.ToString("yyyy-MM-dd")<br /><small style="color:var(--text-muted)">@b.TimeWindow</small></td>
+                            <td>@b.VenueName<br /><small style="color:var(--text-muted)">@b.RoomNumber, @b.VenueCity</small></td>
+                            <td>@b.ExamFee.ToString("C")</td>
+                            <td>
+                                @if (b.IsConfirmed)
+                                {
+                                    <span class="badge badge-success">✓ Cleared for Exam</span>
+                                }
+                                else if (b.IsPendingPayment)
+                                {
+                                    <span class="badge badge-warning">Pending Payment</span>
+                                }
+                                else if (b.IsCancelled)
+                                {
+                                    <span class="badge badge-danger">Cancelled</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-muted">@b.BookingStatus</span>
+                                }
+                            </td>
+                            <td>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <a class="btn btn-primary btn-sm" asp-action="Ticket" asp-route-reference="@b.BookingReference">🎫 Ticket</a>
+                                    @if (canModify)
+                                    {
+                                        <a class="btn btn-outline btn-sm" asp-action="Reschedule" asp-route-id="@b.BookingId">📅 Reschedule</a>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="openCancelModal(@b.BookingId, '@b.BookingReference')">Cancel</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal-backdrop" id="cancelModal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 style="font-size:17px;">Cancel Exam Booking (<span id="cancelRefLabel"></span>)</h3>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeCancelModal()">✕</button>
+        </div>
+        <form asp-action="Cancel" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bookingId" id="cancelBookingId" />
+            <div class="form-group">
+                <label class="form-label">Reason for Cancellation</label>
+                <textarea class="form-control" name="reason" rows="3" required placeholder="Please enter reason for cancelling this seat..."></textarea>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" class="btn btn-outline" onclick="closeCancelModal()">Keep Booking</button>
+                <button type="submit" class="btn btn-danger">Confirm Cancellation</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openCancelModal(id, refCode) {
+        document.getElementById('cancelBookingId').value = id;
+        document.getElementById('cancelRefLabel').textContent = refCode;
+        document.getElementById('cancelModal').classList.add('open');
+    }
+    function closeCancelModal() {
+        document.getElementById('cancelModal').classList.remove('open');
+    }
+</script>
+}

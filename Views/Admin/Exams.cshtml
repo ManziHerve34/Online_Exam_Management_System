@@ -1,0 +1,186 @@
+@model AdminExamsViewModel
+@{
+    ViewData["Title"] = "Manage Certification Exams";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manage Certification Exams</h1>
+        <p class="page-subtitle">Create, update, or deactivate certification examinations in the catalog (FR-4.1).</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openExamModal()">+ Add New Exam</button>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Title</th>
+                    <th>Category / Discipline</th>
+                    <th>Level</th>
+                    <th>Duration</th>
+                    <th>Pass %</th>
+                    <th>Fee</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model.Exams)
+                {
+                    <tr>
+                        <td><strong>@e.ExamCode</strong></td>
+                        <td>@e.Title</td>
+                        <td>@e.CategoryName<br /><small style="color:var(--text-muted)">@e.Discipline</small></td>
+                        <td>@e.CertificationLevel</td>
+                        <td>@e.DurationMinutes mins</td>
+                        <td>@e.PassingScore%</td>
+                        <td><strong>@e.Fee.ToString("C")</strong></td>
+                        <td><span class="badge @(e.IsActive ? "badge-success" : "badge-muted")">@(e.IsActive ? "Active" : "Inactive")</span></td>
+                        <td>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn btn-outline btn-sm"
+                                        data-id="@e.ExamId"
+                                        data-cat="@e.CategoryId"
+                                        data-code="@e.ExamCode"
+                                        data-title="@e.Title"
+                                        data-disc="@e.Discipline"
+                                        data-level="@e.CertificationLevel"
+                                        data-prereq="@(e.Prerequisites ?? "")"
+                                        data-dur="@e.DurationMinutes"
+                                        data-pass="@e.PassingScore"
+                                        data-fee="@e.Fee.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-desc="@(e.Description ?? "")"
+                                        data-active="@(e.IsActive ? "true" : "false")"
+                                        onclick="editExamFromBtn(this)">Edit</button>
+                                <form asp-action="DeleteExam" method="post" onsubmit="return confirm('Deactivate/remove this exam?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="examId" value="@e.ExamId" />
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="examModal">
+    <div class="modal-dialog" style="max-width:650px;">
+        <div class="modal-header">
+            <h3 id="examModalTitle">Add New Exam</h3>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeExamModal()">✕</button>
+        </div>
+        <form asp-action="SaveExam" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ExamId" id="exId" value="0" />
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Exam Code *</label>
+                    <input class="form-control" name="ExamCode" id="exCode" required placeholder="e.g., AWS-SAA-C03" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Category *</label>
+                    <select class="form-control" name="CategoryId" id="exCat" required>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.CategoryId">@c.CategoryName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Certification Title *</label>
+                <input class="form-control" name="Title" id="exTitle" required />
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Discipline *</label>
+                    <input class="form-control" name="Discipline" id="exDisc" required placeholder="e.g., Cloud Computing" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Certification Level *</label>
+                    <select class="form-control" name="CertificationLevel" id="exLevel">
+                        <option>Associate</option>
+                        <option>Professional</option>
+                        <option>Expert</option>
+                        <option>Specialty</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Duration (Minutes)</label>
+                    <input class="form-control" type="number" name="DurationMinutes" id="exDur" value="120" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Passing Score (%)</label>
+                    <input class="form-control" type="number" name="PassingScore" id="exPass" value="70" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Fee ($)</label>
+                    <input class="form-control" type="number" step="0.01" name="Fee" id="exFee" value="150.00" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Prerequisites</label>
+                <input class="form-control" name="Prerequisites" id="exPrereq" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea class="form-control" name="Description" id="exDesc" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select class="form-control" name="IsActive" id="exActive">
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                </select>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" class="btn btn-outline" onclick="closeExamModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Exam</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openExamModal() {
+        document.getElementById('examModalTitle').textContent = 'Add New Certification Exam';
+        document.getElementById('exId').value = '0';
+        document.getElementById('exCode').value = '';
+        document.getElementById('exTitle').value = '';
+        document.getElementById('exDisc').value = '';
+        document.getElementById('exPrereq').value = '';
+        document.getElementById('exDesc').value = '';
+        document.getElementById('exActive').value = 'true';
+        document.getElementById('examModal').classList.add('open');
+    }
+    function editExamFromBtn(btn) {
+        var d = btn.dataset;
+        document.getElementById('examModalTitle').textContent = 'Edit Certification Exam';
+        document.getElementById('exId').value = d.id;
+        document.getElementById('exCat').value = d.cat;
+        document.getElementById('exCode').value = d.code;
+        document.getElementById('exTitle').value = d.title;
+        document.getElementById('exDisc').value = d.disc;
+        document.getElementById('exLevel').value = d.level;
+        document.getElementById('exPrereq').value = d.prereq;
+        document.getElementById('exDur').value = d.dur;
+        document.getElementById('exPass').value = d.pass;
+        document.getElementById('exFee').value = d.fee;
+        document.getElementById('exDesc').value = d.desc;
+        document.getElementById('exActive').value = d.active;
+        document.getElementById('examModal').classList.add('open');
+    }
+    function closeExamModal() {
+        document.getElementById('examModal').classList.remove('open');
+    }
+</script>
+}

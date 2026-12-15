@@ -12,10 +12,7 @@ namespace OnlineExamsSystem.Data
                 throw new ArgumentException("Password cannot be empty.", nameof(password));
 
             byte[] saltBytes = new byte[16];
-            using (var rng = new RNGCryptoServiceProvider())
-            {
-                rng.GetBytes(saltBytes);
-            }
+            RandomNumberGenerator.Fill(saltBytes);
             string salt = Convert.ToBase64String(saltBytes);
 
             using (var sha256 = SHA256.Create())

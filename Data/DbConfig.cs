@@ -1,11 +1,18 @@
 using System;
-using System.Configuration;
+using Microsoft.Extensions.Configuration;
 
 namespace OnlineExamsSystem.Data
 {
     public static class DbConfig
     {
+        private static IConfiguration _configuration;
         private static string _connectionString;
+
+        public static void Configure(IConfiguration configuration)
+        {
+            _configuration = configuration;
+            _connectionString = null;
+        }
 
         public static string ConnectionString
         {
@@ -13,43 +20,23 @@ namespace OnlineExamsSystem.Data
             {
                 if (string.IsNullOrEmpty(_connectionString))
                 {
-                    try
-                    {
-                        var setting = ConfigurationManager.ConnectionStrings["MySqlConn"];
-                        if (setting != null && !string.IsNullOrWhiteSpace(setting.ConnectionString))
-                        {
-                            _connectionString = setting.ConnectionString;
-                        }
-                    }
-                    catch
-                    {
-                        // Fall back to default XAMPP connection
-                    }
-
-                    if (string.IsNullOrEmpty(_connectionString))
+                    _connectionString = _configuration?.GetConnectionString("MySqlConn");
+                    if (string.IsNullOrWhiteSpace(_connectionString))
                     {
                         _connectionString = "Server=localhost;Port=3306;Database=online_exams_db;Uid=root;Pwd=;AllowUserVariables=True;CharSet=utf8mb4;";
                     }
                 }
                 return _connectionString;
             }
-            set
-            {
-                _connectionString = value;
-            }
+            set => _connectionString = value;
         }
 
         public static int RescheduleCutoffHours
         {
             get
             {
-                try
-                {
-                    string val = ConfigurationManager.AppSettings["RescheduleCutoffHours"];
-                    if (int.TryParse(val, out int hours))
-                        return hours;
-                }
-                catch { }
+                if (int.TryParse(_configuration?["AppSettings:RescheduleCutoffHours"], out int hours))
+                    return hours;
                 return 24;
             }
         }
@@ -58,15 +45,18 @@ namespace OnlineExamsSystem.Data
         {
             get
             {
-                try
-                {
-                    string val = ConfigurationManager.AppSettings["CurrencySymbol"];
-                    if (!string.IsNullOrEmpty(val))
-                        return val;
-                }
-                catch { }
-                return "$";
+                string val = _configuration?["AppSettings:CurrencySymbol"];
+                return string.IsNullOrEmpty(val) ? "$" : val;
             }
         }
+
+        public static string SystemName =>
+            _configuration?["AppSettings:SystemName"] ?? "Online Professional Exams Scheduling and Management System";
+
+        public static string DeveloperName =>
+            _configuration?["AppSettings:DeveloperName"] ?? "Manzi Herve";
+
+        public static string StudentId =>
+            _configuration?["AppSettings:StudentId"] ?? "24605";
     }
 }

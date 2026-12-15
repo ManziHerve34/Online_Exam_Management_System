@@ -1,0 +1,123 @@
+@model CandidateDashboardViewModel
+@{
+    ViewData["Title"] = "Candidate Dashboard";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Welcome back, @Model.CandidateName!</h1>
+        <p class="page-subtitle">Manage your certification journey, schedule new exams, and review admission clearance status.</p>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <a class="btn btn-outline" asp-controller="Exams" asp-action="Catalog">📚 Browse Exam Catalog</a>
+        <a class="btn btn-primary" asp-controller="Bookings" asp-action="Book">+ Book New Exam</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Upcoming Exams</div>
+        <div class="kpi-value">@Model.UpcomingCount</div>
+        <div class="kpi-sub">Active scheduled sessions</div>
+    </div>
+    <div class="kpi-card success">
+        <div class="kpi-label">Cleared / Paid</div>
+        <div class="kpi-value">@Model.ClearedCount</div>
+        <div class="kpi-sub">Ready for admission</div>
+    </div>
+    <div class="kpi-card warning">
+        <div class="kpi-label">Pending Payment</div>
+        <div class="kpi-value">@Model.PendingCount</div>
+        <div class="kpi-sub">Pay on-site at test center</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Completed</div>
+        <div class="kpi-value">@Model.CompletedCount</div>
+        <div class="kpi-sub">Past examination sittings</div>
+    </div>
+</div>
+
+@if (Model.NextExam != null)
+{
+    <div class="card" style="border-left:4px solid var(--primary);background:linear-gradient(90deg, #eff6ff 0%, #ffffff 40%);">
+        <div class="card-title">
+            <span>📌 Next Scheduled Examination</span>
+            <span class="badge @(Model.NextExam.IsConfirmed ? "badge-success" : "badge-warning")">@Model.NextExam.BookingStatus</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+            <div>
+                <div style="font-size:17px;font-weight:700;">@Model.NextExam.ExamCode — @Model.NextExam.ExamTitle</div>
+                <div style="color:var(--text-muted);margin-top:4px;">
+                    📅 <strong>@Model.NextExam.ExamDate.ToString("yyyy-MM-dd (dddd)")</strong> &nbsp;|&nbsp;
+                    ⏰ @Model.NextExam.TimeWindow &nbsp;|&nbsp;
+                    🏛️ @Model.NextExam.VenueName (@Model.NextExam.RoomNumber, @Model.NextExam.VenueCity)
+                </div>
+            </div>
+            <a class="btn btn-primary" asp-controller="Bookings" asp-action="Ticket" asp-route-reference="@Model.NextExam.BookingReference">🎫 View Admission Ticket</a>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-title">
+        <span>Upcoming Examination Bookings</span>
+        <a class="btn btn-outline btn-sm" asp-controller="Bookings" asp-action="MyBookings">View All Bookings →</a>
+    </div>
+
+    @if (Model.RecentBookings.Count == 0)
+    {
+        <div style="padding:28px;text-align:center;color:var(--text-muted);">
+            You have no active examination bookings yet.
+            <div style="margin-top:12px;">
+                <a class="btn btn-primary" asp-controller="Bookings" asp-action="Book">Schedule Your First Exam</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Exam</th>
+                        <th>Date &amp; Time</th>
+                        <th>Test Center</th>
+                        <th>Fee</th>
+                        <th>Status</th>
+                        <th>Ticket</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.RecentBookings)
+                    {
+                        <tr>
+                            <td><strong>@b.BookingReference</strong></td>
+                            <td>@b.ExamCode — @b.ExamTitle</td>
+                            <td>@b.ExamDate.ToString("yyyy-MM-dd")<br /><small style="color:var(--text-muted)">@b.TimeWindow</small></td>
+                            <td>@b.VenueName<br /><small style="color:var(--text-muted)">@b.RoomNumber, @b.VenueCity</small></td>
+                            <td>@b.ExamFee.ToString("C")</td>
+                            <td>
+                                @if (b.IsConfirmed)
+                                {
+                                    <span class="badge badge-success">✓ Cleared for Exam</span>
+                                }
+                                else if (b.IsPendingPayment)
+                                {
+                                    <span class="badge badge-warning">Pending Payment</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-muted">@b.BookingStatus</span>
+                                }
+                            </td>
+                            <td>
+                                <a class="btn btn-outline btn-sm" asp-controller="Bookings" asp-action="Ticket" asp-route-reference="@b.BookingReference">🎫 Ticket</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

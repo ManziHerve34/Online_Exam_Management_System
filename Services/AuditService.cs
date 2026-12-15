@@ -15,12 +15,13 @@ namespace OnlineExamsSystem.Services
             {
                 string sql = @"
                 INSERT INTO `audit_logs` (`user_id`, `action`, `details`, `ip_address`, `timestamp`)
-                VALUES (@UserId, @Action, @Details, '127.0.0.1', NOW());";
+                VALUES (@UserId, @Action, @Details, @IpAddress, NOW());";
 
                 DatabaseHelper.ExecuteNonQuery(sql,
                     new MySqlParameter("@UserId", userId.HasValue && userId.Value > 0 ? (object)userId.Value : DBNull.Value),
                     new MySqlParameter("@Action", action.Trim()),
-                    new MySqlParameter("@Details", (object)details ?? DBNull.Value));
+                    new MySqlParameter("@Details", (object)details ?? DBNull.Value),
+                    new MySqlParameter("@IpAddress", SessionManager.GetClientIp()));
             }
             catch
             {

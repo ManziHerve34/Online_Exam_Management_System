@@ -1,33 +1,40 @@
 using System;
-using System.Configuration;
 using System.Net;
 using System.Net.Mail;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 
 namespace OnlineExamsSystem.Services
 {
     public static class EmailService
     {
-        public static string SmtpHost => ConfigurationManager.AppSettings["SmtpHost"] ?? "smtp.gmail.com";
+        private static IConfiguration _configuration;
+
+        public static void Configure(IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
+
+        public static string SmtpHost => _configuration?["SmtpSettings:SmtpHost"] ?? "smtp.gmail.com";
 
         public static int SmtpPort
         {
             get
             {
-                string portStr = ConfigurationManager.AppSettings["SmtpPort"];
+                string portStr = _configuration?["SmtpSettings:SmtpPort"];
                 return int.TryParse(portStr, out int p) ? p : 587;
             }
         }
 
-        public static string SmtpUsername => ConfigurationManager.AppSettings["SmtpUsername"] ?? "";
-        public static string SmtpPassword => ConfigurationManager.AppSettings["SmtpPassword"] ?? "";
-        public static string SmtpFrom => ConfigurationManager.AppSettings["SmtpFrom"] ?? "no-reply@exams-scheduling.com";
+        public static string SmtpUsername => _configuration?["SmtpSettings:SmtpUsername"] ?? "";
+        public static string SmtpPassword => _configuration?["SmtpSettings:SmtpPassword"] ?? "";
+        public static string SmtpFrom => _configuration?["SmtpSettings:SmtpFrom"] ?? "no-reply@exams-scheduling.com";
 
         public static bool SmtpEnableSsl
         {
             get
             {
-                string sslStr = ConfigurationManager.AppSettings["SmtpEnableSsl"];
+                string sslStr = _configuration?["SmtpSettings:SmtpEnableSsl"];
                 return bool.TryParse(sslStr, out bool ssl) ? ssl : true;
             }
         }

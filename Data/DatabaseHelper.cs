@@ -17,7 +17,11 @@ namespace OnlineExamsSystem.Data
             errorMessage = string.Empty;
             try
             {
-                using (var conn = GetConnection())
+                var csb = new MySqlConnectionStringBuilder(DbConfig.ConnectionString)
+                {
+                    ConnectionTimeout = 3
+                };
+                using (var conn = new MySqlConnection(csb.ConnectionString))
                 {
                     conn.Open();
                     using (var cmd = new MySqlCommand("SELECT 1;", conn))

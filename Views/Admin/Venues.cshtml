@@ -1,0 +1,158 @@
+@model List<Venue>
+@{
+    ViewData["Title"] = "Manage Test Centers";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manage Authorized Test Centers &amp; Venues</h1>
+        <p class="page-subtitle">Configure examination rooms, seat capacities, and contact personnel.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openVenueModal()">+ Add New Test Center</button>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Venue Name</th>
+                    <th>City</th>
+                    <th>Room</th>
+                    <th>Address</th>
+                    <th>Capacity</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td><strong>@v.VenueName</strong></td>
+                        <td>@v.City</td>
+                        <td>@v.RoomNumber</td>
+                        <td>@v.Address</td>
+                        <td>@v.TotalCapacity seats</td>
+                        <td>@v.ContactPerson<br /><small style="color:var(--text-muted)">@v.ContactPhone</small></td>
+                        <td><span class="badge @(v.IsActive ? "badge-success" : "badge-muted")">@(v.IsActive ? "Active" : "Inactive")</span></td>
+                        <td>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn btn-outline btn-sm"
+                                        data-id="@v.VenueId"
+                                        data-name="@v.VenueName"
+                                        data-addr="@v.Address"
+                                        data-city="@v.City"
+                                        data-room="@(v.RoomNumber ?? "")"
+                                        data-cap="@v.TotalCapacity"
+                                        data-contact="@(v.ContactPerson ?? "")"
+                                        data-phone="@(v.ContactPhone ?? "")"
+                                        data-active="@(v.IsActive ? "true" : "false")"
+                                        onclick="editVenueFromBtn(this)">Edit</button>
+                                <form asp-action="DeleteVenue" method="post" onsubmit="return confirm('Deactivate/remove this test center?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="venueId" value="@v.VenueId" />
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="venueModal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="venueModalTitle">Add Test Center</h3>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeVenueModal()">✕</button>
+        </div>
+        <form asp-action="SaveVenue" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="VenueId" id="vId" value="0" />
+            <div class="form-group">
+                <label class="form-label">Venue Name *</label>
+                <input class="form-control" name="VenueName" id="vName" required />
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">City *</label>
+                    <input class="form-control" name="City" id="vCity" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Room Number</label>
+                    <input class="form-control" name="RoomNumber" id="vRoom" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Street Address *</label>
+                <input class="form-control" name="Address" id="vAddress" required />
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Total Capacity</label>
+                    <input class="form-control" type="number" name="TotalCapacity" id="vCap" value="25" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select class="form-control" name="IsActive" id="vActive">
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Contact Person</label>
+                    <input class="form-control" name="ContactPerson" id="vContact" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Contact Phone</label>
+                    <input class="form-control" name="ContactPhone" id="vPhone" />
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" class="btn btn-outline" onclick="closeVenueModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Test Center</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function openVenueModal() {
+        document.getElementById('venueModalTitle').textContent = 'Add New Test Center';
+        document.getElementById('vId').value = '0';
+        document.getElementById('vName').value = '';
+        document.getElementById('vAddress').value = '';
+        document.getElementById('vCity').value = '';
+        document.getElementById('vRoom').value = '';
+        document.getElementById('vCap').value = '25';
+        document.getElementById('vContact').value = '';
+        document.getElementById('vPhone').value = '';
+        document.getElementById('vActive').value = 'true';
+        document.getElementById('venueModal').classList.add('open');
+    }
+    function editVenueFromBtn(btn) {
+        var d = btn.dataset;
+        document.getElementById('venueModalTitle').textContent = 'Edit Test Center';
+        document.getElementById('vId').value = d.id;
+        document.getElementById('vName').value = d.name;
+        document.getElementById('vAddress').value = d.addr;
+        document.getElementById('vCity').value = d.city;
+        document.getElementById('vRoom').value = d.room;
+        document.getElementById('vCap').value = d.cap;
+        document.getElementById('vContact').value = d.contact;
+        document.getElementById('vPhone').value = d.phone;
+        document.getElementById('vActive').value = d.active;
+        document.getElementById('venueModal').classList.add('open');
+    }
+    function closeVenueModal() {
+        document.getElementById('venueModal').classList.remove('open');
+    }
+</script>
+}

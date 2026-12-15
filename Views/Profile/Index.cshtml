@@ -1,0 +1,75 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Profile &amp; Account Security</h1>
+        <p class="page-subtitle">Manage your personal details, academic credentials, and account password.</p>
+    </div>
+    <div>
+        @if (Model.User.IsEmailVerified)
+        {
+            <span class="badge badge-success" style="padding:6px 14px;font-size:13px;">✓ Email Verified</span>
+        }
+        else
+        {
+            <a class="btn btn-warning btn-sm" style="background:var(--warning);color:#fff;" asp-controller="Account" asp-action="VerifyEmail" asp-route-email="@Model.User.Email">⚠ Email Unverified — Verify Now</a>
+        }
+    </div>
+</div>
+
+<div class="form-grid" style="align-items:start;">
+    <div class="card">
+        <div class="card-title">Profile Details (FR-1.5)</div>
+        <form asp-action="UpdateProfile" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label class="form-label">Email Address (Account ID)</label>
+                <input class="form-control" value="@Model.User.Email" disabled />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Role</label>
+                <input class="form-control" value="@Model.User.RoleName" disabled />
+            </div>
+            <div class="form-group">
+                <label class="form-label" asp-for="FullName">Full Legal Name</label>
+                <input class="form-control" asp-for="FullName" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" asp-for="PhoneNumber">Phone Number</label>
+                <input class="form-control" asp-for="PhoneNumber" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" asp-for="EducationalBackground">Educational Background</label>
+                <input class="form-control" asp-for="EducationalBackground" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" asp-for="ProfessionalCredentials">Professional Credentials</label>
+                <input class="form-control" asp-for="ProfessionalCredentials" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Change Account Password</div>
+        <form asp-action="ChangePassword" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <input class="form-control" type="password" name="oldPassword" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label">New Password (Min. 6 chars)</label>
+                <input class="form-control" type="password" name="newPassword" required minlength="6" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <input class="form-control" type="password" name="confirmNewPassword" required minlength="6" />
+            </div>
+            <button type="submit" class="btn btn-success">Update Password</button>
+        </form>
+    </div>
+</div>

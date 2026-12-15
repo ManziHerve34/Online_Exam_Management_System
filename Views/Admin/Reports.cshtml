@@ -1,0 +1,74 @@
+@using System.Data
+@model AdminReportsViewModel
+@{
+    ViewData["Title"] = "System Reports & CSV Export";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Administrative Reports &amp; Analytics</h1>
+        <p class="page-subtitle">Generate daily registrations, fee collections, and venue occupancy reports with CSV export (FR-4.4).</p>
+    </div>
+    <a class="btn btn-success" asp-action="ExportReportCsv"
+       asp-route-startDate="@Model.StartDate.ToString("yyyy-MM-dd")"
+       asp-route-endDate="@Model.EndDate.ToString("yyyy-MM-dd")"
+       asp-route-reportType="@Model.ReportType">⬇ Export Current Report (CSV)</a>
+</div>
+
+<div class="card">
+    <form asp-action="Reports" method="get" class="form-grid" style="align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Report Type</label>
+            <select class="form-control" name="reportType">
+                <option value="daily" selected="@(Model.ReportType == "daily" ? "selected" : null)">Daily Registrations Summary</option>
+                <option value="fees" selected="@(Model.ReportType == "fees" ? "selected" : null)">Fee Collections &amp; Revenue</option>
+                <option value="occupancy" selected="@(Model.ReportType == "occupancy" ? "selected" : null)">Test Center Occupancy Rates</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">From Date</label>
+            <input class="form-control" type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">To Date</label>
+            <input class="form-control" type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Generate Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-title">Report Results (@Model.ReportTable.Rows.Count Row(s))</div>
+    @if (Model.ReportTable.Rows.Count == 0)
+    {
+        <div style="padding:24px;text-align:center;color:var(--text-muted);">No records found for this report in the selected date range.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        @foreach (DataColumn col in Model.ReportTable.Columns)
+                        {
+                            <th>@col.ColumnName</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow row in Model.ReportTable.Rows)
+                    {
+                        <tr>
+                            @for (int i = 0; i < Model.ReportTable.Columns.Count; i++)
+                            {
+                                <td>@row[i]</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,94 @@
+@model AdminUsersViewModel
+@{
+    ViewData["Title"] = "User & Role Management";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">User Accounts &amp; Role Management</h1>
+        <p class="page-subtitle">Create Staff/Administrator accounts and manage account activation state.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('userModal').classList.add('open')">+ Create User Account</button>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Email Verified</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td>#@u.UserId</td>
+                        <td><strong>@u.FullName</strong><br /><small style="color:var(--text-muted)">@u.PhoneNumber</small></td>
+                        <td>@u.Email</td>
+                        <td><span class="badge badge-primary">@u.RoleName</span></td>
+                        <td><span class="badge @(u.IsEmailVerified ? "badge-success" : "badge-warning")">@(u.IsEmailVerified ? "Verified" : "Unverified")</span></td>
+                        <td><span class="badge @(u.IsActive ? "badge-success" : "badge-danger")">@(u.IsActive ? "Active" : "Deactivated")</span></td>
+                        <td>
+                            <form asp-action="ToggleUserActive" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@u.UserId" />
+                                <input type="hidden" name="isActive" value="@(!u.IsActive ? "true" : "false")" />
+                                <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-danger" : "btn-success")">
+                                    @(u.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="userModal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>Create New User Account</h3>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('userModal').classList.remove('open')">✕</button>
+        </div>
+        <form asp-action="CreateUser" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label class="form-label">Role *</label>
+                <select class="form-control" name="RoleId" required>
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.RoleId">@r.RoleName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input class="form-control" name="FullName" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address *</label>
+                <input class="form-control" type="email" name="Email" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Initial Password (Min. 6 chars) *</label>
+                <input class="form-control" type="password" name="password" minlength="6" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                <input class="form-control" name="PhoneNumber" />
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('userModal').classList.remove('open')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create User</button>
+            </div>
+        </form>
+    </div>
+</div>

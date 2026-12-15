@@ -1,0 +1,84 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Administrative Dashboard";
+    var s = Model.Stats;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Administrative &amp; Executive Dashboard</h1>
+        <p class="page-subtitle">Comprehensive oversight of certification offerings, testing centers, slot capacities, and on-site fee verification.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-primary" asp-action="Payments">💳 Verify On-Site Payments</a>
+        <a class="btn btn-outline" asp-action="Schedules">📅 Exam Schedules</a>
+        <a class="btn btn-outline" asp-action="Reports">📈 System Reports</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Candidates</div>
+        <div class="kpi-value">@s.TotalCandidates</div>
+        <div class="kpi-sub">Registered accounts</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Active Exams / Venues</div>
+        <div class="kpi-value">@s.TotalExams / @s.TotalVenues</div>
+        <div class="kpi-sub">@s.TotalSchedules upcoming sessions</div>
+    </div>
+    <div class="kpi-card warning">
+        <div class="kpi-label">Pending Clearance</div>
+        <div class="kpi-value">@s.PendingClearanceCount</div>
+        <div class="kpi-sub">Est. @s.PendingRevenueAmount.ToString("C") pending</div>
+    </div>
+    <div class="kpi-card success">
+        <div class="kpi-label">Revenue Collected</div>
+        <div class="kpi-value">@s.TotalRevenueCollected.ToString("C")</div>
+        <div class="kpi-sub">@s.ConfirmedBookingsCount cleared bookings</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title">
+        <span>Action Required: Candidates Awaiting On-Site Payment Clearance</span>
+        <a class="btn btn-primary btn-sm" asp-action="Payments">Open Payment Verification Desk →</a>
+    </div>
+
+    @if (Model.PendingBookings.Count == 0)
+    {
+        <div style="padding:24px;text-align:center;color:var(--success);">✓ All active bookings have been cleared!</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Booking Ref</th>
+                        <th>Candidate</th>
+                        <th>Exam</th>
+                        <th>Date &amp; Center</th>
+                        <th>Fee Due</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.PendingBookings)
+                    {
+                        <tr>
+                            <td><strong>@b.BookingReference</strong></td>
+                            <td>@b.CandidateName<br /><small style="color:var(--text-muted)">@b.CandidateEmail</small></td>
+                            <td>@b.ExamCode — @b.ExamTitle</td>
+                            <td>@b.ExamDate.ToString("yyyy-MM-dd") (@b.TimeWindow)<br /><small style="color:var(--text-muted)">@b.VenueName</small></td>
+                            <td><strong>@b.ExamFee.ToString("C")</strong></td>
+                            <td>
+                                <a class="btn btn-success btn-sm" asp-action="Payments" asp-route-statusFilter="Pending Payment">Clear Payment →</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

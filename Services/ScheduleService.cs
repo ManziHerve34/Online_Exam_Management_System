@@ -69,6 +69,89 @@ namespace OnlineExamsSystem.Services
             return list;
         }
 
+        /// <summary>
+        /// Ensures open examination sessions exist on any selected future date for the specified exam and test center(s)
+        /// so candidates can always schedule an exam on any future date they choose.
+        /// </summary>
+        public void EnsureAvailableSlotsForDate(int examId, int venueId, DateTime targetDate)
+        {
+            if (examId <= 0 || targetDate.Date < DateTime.Today)
+                return;
+
+            try
+            {
+                object durObj = DatabaseHelper.ExecuteScalar(
+                    "SELECT `duration_minutes` FROM `exams` WHERE `exam_id` = @ExamId AND `is_active` = 1;",
+                    new MySqlParameter("@ExamId", examId));
+
+                if (durObj == null)
+                    return;
+
+                int durationMins = Math.Clamp(Convert.ToInt32(durObj), 60, 240);
+
+                string venueSql = venueId > 0
+                    ? "SELECT `venue_id`, `total_capacity`, `contact_person` FROM `venues` WHERE `venue_id` = @VenueId AND `is_active` = 1;"
+                    : "SELECT `venue_id`, `total_capacity`, `contact_person` FROM `venues` WHERE `is_active` = 1 ORDER BY `venue_id` ASC;";
+
+                DataTable venuesDt = venueId > 0
+                    ? DatabaseHelper.ExecuteDataTable(venueSql, new MySqlParameter("@VenueId", venueId))
+                    : DatabaseHelper.ExecuteDataTable(venueSql);
+
+                string dateStr = targetDate.Date.ToString("yyyy-MM-dd");
+                TimeSpan morningStart = new TimeSpan(9, 0, 0);
+                TimeSpan morningEnd = morningStart.Add(TimeSpan.FromMinutes(durationMins));
+                TimeSpan afternoonStart = new TimeSpan(14, 0, 0);
+                TimeSpan afternoonEnd = afternoonStart.Add(TimeSpan.FromMinutes(durationMins));
+
+                foreach (DataRow vRow in venuesDt.Rows)
+                {
+                    int vId = Convert.ToInt32(vRow["venue_id"]);
+                    int capacity = Math.Max(10, Convert.ToInt32(vRow["total_capacity"]));
+                    string proctor = vRow["contact_person"]?.ToString();
+                    if (string.IsNullOrWhiteSpace(proctor))
+                        proctor = "Assigned Test Center Proctor";
+
+                    long existing = Convert.ToInt64(DatabaseHelper.ExecuteScalar(
+                        @"SELECT COUNT(*) FROM `exam_schedules`
+                          WHERE `exam_id` = @ExamId AND `venue_id` = @VenueId AND `exam_date` = @ExamDate AND `status` = 'Scheduled';",
+                        new MySqlParameter("@ExamId", examId),
+                        new MySqlParameter("@VenueId", vId),
+                        new MySqlParameter("@ExamDate", dateStr)));
+
+                    if (existing > 0)
+                        continue;
+
+                    string insertSql = @"
+                    INSERT INTO `exam_schedules`
+                    (`exam_id`, `venue_id`, `exam_date`, `start_time`, `end_time`, `max_seats`, `assigned_proctor`, `status`)
+                    VALUES
+                    (@ExamId, @VenueId, @ExamDate, @StartTime, @EndTime, @MaxSeats, @Proctor, 'Scheduled');";
+
+                    DatabaseHelper.ExecuteNonQuery(insertSql,
+                        new MySqlParameter("@ExamId", examId),
+                        new MySqlParameter("@VenueId", vId),
+                        new MySqlParameter("@ExamDate", dateStr),
+                        new MySqlParameter("@StartTime", morningStart),
+                        new MySqlParameter("@EndTime", morningEnd),
+                        new MySqlParameter("@MaxSeats", capacity),
+                        new MySqlParameter("@Proctor", proctor));
+
+                    DatabaseHelper.ExecuteNonQuery(insertSql,
+                        new MySqlParameter("@ExamId", examId),
+                        new MySqlParameter("@VenueId", vId),
+                        new MySqlParameter("@ExamDate", dateStr),
+                        new MySqlParameter("@StartTime", afternoonStart),
+                        new MySqlParameter("@EndTime", afternoonEnd),
+                        new MySqlParameter("@MaxSeats", capacity),
+                        new MySqlParameter("@Proctor", proctor));
+                }
+            }
+            catch
+            {
+                // Non-fatal: fall back to any pre-existing schedules
+            }
+        }
+
         public ExamSchedule GetScheduleById(int scheduleId)
         {
             string sql = @"

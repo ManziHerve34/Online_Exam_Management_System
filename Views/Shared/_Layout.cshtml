@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @DbConfig.SystemName</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (User?.Identity?.IsAuthenticated == true)
+{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    bool isAdminOrStaff = SessionManager.IsAdmin || SessionManager.IsStaff;
+
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <h1>EXAM SCHEDULER</h1>
+                <p>Professional Certification System</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                @if (isAdminOrStaff)
+                {
+                    <div class="nav-section-label">Administration</div>
+                    <a class="nav-link @(controller == "Admin" && action == "Dashboard" ? "active" : "")" asp-controller="Admin" asp-action="Dashboard">📊 Executive Dashboard</a>
+                    <a class="nav-link @(controller == "Admin" && action == "Payments" ? "active" : "")" asp-controller="Admin" asp-action="Payments">💳 Payment Clearance</a>
+                    <a class="nav-link @(controller == "Admin" && action == "Schedules" ? "active" : "")" asp-controller="Admin" asp-action="Schedules">📅 Exam Schedules</a>
+                    <a class="nav-link @(controller == "Admin" && action == "Exams" ? "active" : "")" asp-controller="Admin" asp-action="Exams">📚 Exam Offerings</a>
+                    <a class="nav-link @(controller == "Admin" && action == "Venues" ? "active" : "")" asp-controller="Admin" asp-action="Venues">🏛️ Test Centers</a>
+                    <a class="nav-link @(controller == "Admin" && action == "Reports" ? "active" : "")" asp-controller="Admin" asp-action="Reports">📈 System Reports</a>
+                    @if (SessionManager.IsAdmin)
+                    {
+                        <div class="nav-section-label">Security &amp; Access</div>
+                        <a class="nav-link @(controller == "Admin" && action == "Users" ? "active" : "")" asp-controller="Admin" asp-action="Users">👥 User Accounts</a>
+                        <a class="nav-link @(controller == "Admin" && action == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs">🛡️ Audit Logs</a>
+                    }
+                }
+                else
+                {
+                    <div class="nav-section-label">Candidate Portal</div>
+                    <a class="nav-link @(controller == "Candidate" && action == "Dashboard" ? "active" : "")" asp-controller="Candidate" asp-action="Dashboard">🏠 Dashboard</a>
+                    <a class="nav-link @(controller == "Exams" ? "active" : "")" asp-controller="Exams" asp-action="Catalog">📚 Exam Catalog</a>
+                    <a class="nav-link @(controller == "Bookings" && action == "Book" ? "active" : "")" asp-controller="Bookings" asp-action="Book">🗓️ Book an Exam</a>
+                    <a class="nav-link @(controller == "Bookings" && (action == "MyBookings" || action == "Ticket" || action == "Reschedule") ? "active" : "")" asp-controller="Bookings" asp-action="MyBookings">🎫 My Exam Bookings</a>
+                }
+
+                <div class="nav-section-label">Account</div>
+                <a class="nav-link @(controller == "Profile" ? "active" : "")" asp-controller="Profile" asp-action="Index">👤 My Profile</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-badge">
+                    <div class="user-name">@SessionManager.CurrentUserName</div>
+                    <div class="user-role">@SessionManager.CurrentRoleName</div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Sign Out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-title">@DbConfig.SystemName</div>
+                <div class="topbar-meta">Developer: @DbConfig.DeveloperName (ID: @DbConfig.StudentId) • XAMPP MySQL (3306)</div>
+            </header>
+
+            <main class="content-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success">✓ @TempData["SuccessMessage"]</div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger">⚠ @TempData["ErrorMessage"]</div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+else
+{
+    @RenderBody()
+}
+
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

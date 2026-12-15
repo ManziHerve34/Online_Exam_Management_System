@@ -1,0 +1,85 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Candidate Registration";
+}
+<div class="auth-page">
+    <div class="auth-left">
+        <div>
+            <span class="badge" style="background:rgba(37,99,235,0.2);color:#93c5fd;border-color:#1e40af;margin-bottom:14px;">FR-1.1 • CANDIDATE SIGNUP</span>
+            <h1 style="font-size:24px;line-height:1.25;margin-bottom:8px;">CREATE CANDIDATE ACCOUNT</h1>
+            <p style="color:#94a3b8;font-size:13.5px;">Register once to browse certification exams, choose authorized test centers, and download admission tickets.</p>
+
+            <div class="dev-box">
+                <div style="color:#60a5fa;font-weight:700;margin-bottom:6px;">REGISTRATION FLOW</div>
+                1. Complete your candidate details<br />
+                2. Receive 6-digit verification code in email<br />
+                3. Verify email &amp; sign in<br />
+                4. Choose Test Center &amp; Book Exam Slot
+            </div>
+        </div>
+        <div style="font-size:12px;color:#64748b;">Already registered? <a asp-action="Login" style="color:#93c5fd;">Return to Sign In</a></div>
+    </div>
+
+    <div class="auth-right">
+        <div class="auth-card" style="max-width:560px;">
+            <h2 style="font-size:21px;margin-bottom:4px;">Candidate Account Registration</h2>
+            <p class="page-subtitle" style="margin-bottom:18px;">Fields marked with * are required.</p>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <div>@err.ErrorMessage</div>
+                    }
+                </div>
+            }
+
+            <form asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" asp-for="FullName">Full Legal Name *</label>
+                        <input class="form-control" asp-for="FullName" placeholder="e.g., Manzi Herve" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Email">Email Address *</label>
+                        <input class="form-control" asp-for="Email" placeholder="candidate@example.com" />
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" asp-for="PhoneNumber">Phone Number</label>
+                        <input class="form-control" asp-for="PhoneNumber" placeholder="+250 788 000 000" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="EducationalBackground">Educational Background</label>
+                        <input class="form-control" asp-for="EducationalBackground" placeholder="e.g., B.Sc. Software Engineering" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" asp-for="ProfessionalCredentials">Professional Credentials (Optional)</label>
+                    <input class="form-control" asp-for="ProfessionalCredentials" placeholder="e.g., AWS CCP, CompTIA Security+" />
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Password">Password *</label>
+                        <input class="form-control" asp-for="Password" type="password" placeholder="Min. 6 characters" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="ConfirmPassword">Confirm Password *</label>
+                        <input class="form-control" asp-for="ConfirmPassword" type="password" placeholder="Re-enter password" />
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:12px;margin-top:8px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;padding:11px;">Create Account &amp; Send Verification Email</button>
+                    <a asp-action="Login" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

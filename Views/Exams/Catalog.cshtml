@@ -1,0 +1,105 @@
+@model ExamCatalogViewModel
+@{
+    ViewData["Title"] = "Certification Exam Catalog";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Certification Exam Catalog</h1>
+        <p class="page-subtitle">Explore available professional certifications, prerequisites, fees, and book an open examination session.</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Bookings" asp-action="Book">🗓️ Open Booking Wizard</a>
+</div>
+
+<div class="card">
+    <form asp-action="Catalog" method="get" class="form-grid" style="align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Keyword Search</label>
+            <input class="form-control" name="keyword" value="@Model.Keyword" placeholder="Search code, title, discipline..." />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Category</label>
+            <select class="form-control" name="categoryId">
+                <option value="">All Categories</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.CategoryId" selected="@(Model.CategoryId == cat.CategoryId ? "selected" : null)">@cat.CategoryName</option>
+                }
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Certification Level</label>
+            <select class="form-control" name="level">
+                <option value="All Levels">All Levels</option>
+                @foreach (var lvl in new[] { "Associate", "Professional", "Expert", "Specialty" })
+                {
+                    <option value="@lvl" selected="@(Model.CertificationLevel == lvl ? "selected" : null)">@lvl</option>
+                }
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Discipline</label>
+            <select class="form-control" name="discipline">
+                <option value="All Disciplines">All Disciplines</option>
+                @foreach (var disc in Model.Disciplines)
+                {
+                    <option value="@disc" selected="@(Model.Discipline == disc ? "selected" : null)">@disc</option>
+                }
+            </select>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-primary">Filter Catalog</button>
+            <a asp-action="Catalog" class="btn btn-outline">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-title">
+        <span>Available Certification Exams (@Model.Exams.Count)</span>
+    </div>
+
+    @if (Model.Exams.Count == 0)
+    {
+        <div style="padding:28px;text-align:center;color:var(--text-muted);">No certification exams matched your filter criteria.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Certification Title &amp; Prerequisites</th>
+                        <th>Category / Discipline</th>
+                        <th>Level</th>
+                        <th>Duration &amp; Pass</th>
+                        <th>Fee</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ex in Model.Exams)
+                    {
+                        <tr>
+                            <td><span class="badge badge-primary">@ex.ExamCode</span></td>
+                            <td>
+                                <strong>@ex.Title</strong>
+                                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                                    Prerequisites: @(string.IsNullOrWhiteSpace(ex.Prerequisites) ? "None specified" : ex.Prerequisites)
+                                </div>
+                            </td>
+                            <td>@ex.CategoryName<br /><small style="color:var(--text-muted)">@ex.Discipline</small></td>
+                            <td><span class="badge badge-muted">@ex.CertificationLevel</span></td>
+                            <td>@ex.DurationMinutes mins<br /><small style="color:var(--text-muted)">Pass: @ex.PassingScore%</small></td>
+                            <td><strong style="color:var(--success);">@ex.Fee.ToString("C")</strong></td>
+                            <td>
+                                <a class="btn btn-primary btn-sm" asp-controller="Bookings" asp-action="Book" asp-route-examId="@ex.ExamId">Book Exam →</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

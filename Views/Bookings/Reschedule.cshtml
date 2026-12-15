@@ -1,0 +1,68 @@
+@model RescheduleViewModel
+@{
+    ViewData["Title"] = "Reschedule Exam";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Reschedule Exam Session</h1>
+        <p class="page-subtitle">Booking Reference: <strong>@Model.Booking.BookingReference</strong> — @Model.Booking.ExamCode (@Model.Booking.ExamTitle)</p>
+    </div>
+    <a class="btn btn-outline" asp-action="MyBookings">← Back to My Bookings</a>
+</div>
+
+<div class="card">
+    <div class="card-title">Current Scheduled Slot</div>
+    <p>
+        <strong>Date:</strong> @Model.Booking.ExamDate.ToString("yyyy-MM-dd (ddd)") &nbsp;|&nbsp;
+        <strong>Time:</strong> @Model.Booking.TimeWindow &nbsp;|&nbsp;
+        <strong>Venue:</strong> @Model.Booking.VenueName (@Model.Booking.RoomNumber, @Model.Booking.VenueCity)
+    </p>
+</div>
+
+<div class="card">
+    <div class="card-title">Choose New Available Examination Slot</div>
+    @if (Model.AvailableSchedules.Count == 0)
+    {
+        <div class="alert alert-warning">There are currently no other open dates/sessions available for this exam.</div>
+    }
+    else
+    {
+        <form asp-action="Reschedule" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bookingId" value="@Model.Booking.BookingId" />
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Select</th>
+                            <th>Date</th>
+                            <th>Time Window</th>
+                            <th>Test Center &amp; Room</th>
+                            <th>City</th>
+                            <th>Available Seats</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.AvailableSchedules.Count; i++)
+                        {
+                            var s = Model.AvailableSchedules[i];
+                            <tr>
+                                <td><input type="radio" name="newScheduleId" value="@s.ScheduleId" @(i == 0 ? "checked" : "") /></td>
+                                <td><strong>@s.ExamDate.ToString("yyyy-MM-dd (ddd)")</strong></td>
+                                <td>@s.TimeWindow</td>
+                                <td>@s.VenueName (@s.RoomNumber)</td>
+                                <td>@s.VenueCity</td>
+                                <td><span class="badge badge-success">@s.AvailableSeats / @s.MaxSeats Seats</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
+                <a class="btn btn-outline" asp-action="MyBookings">Cancel</a>
+                <button type="submit" class="btn btn-primary">✓ Confirm Reschedule</button>
+            </div>
+        </form>
+    }
+</div>

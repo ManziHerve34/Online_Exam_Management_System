@@ -16,3 +16,4 @@ obj/
 # Temporary files
 *.tmp
 *.log
+App_Data/
